@@ -19,4 +19,5 @@ export {
   type ServerErrorPayload,
 } from './api/apiErrorMapper';
 export { AuthApiRepository } from './api/authApiRepository';
+export { PostApiRepository } from './api/postApiRepository';
 export { SecureTokenStorage, type SecureStoreAdapter } from './storage/secureTokenStorage';

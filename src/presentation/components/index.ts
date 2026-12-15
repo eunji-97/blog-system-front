@@ -1,4 +1,6 @@
 export { AppHeader, type AppHeaderProps, type HeaderMemberSummary } from './AppHeader';
+export { AppShell, type AppShellProps } from './AppShell';
+export { AuthGuard, type AuthGuardProps } from './AuthGuard';
 export { Avatar, type AvatarProps } from './Avatar';
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './Button';
 export { ConfirmBottomSheet, type ConfirmBottomSheetProps } from './ConfirmBottomSheet';

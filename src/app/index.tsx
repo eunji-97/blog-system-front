@@ -1,17 +1,22 @@
-import { Text, View, StyleSheet } from 'react-native';
+import { router, type Href } from 'expo-router';
 
-export default function Index() {
+import { useAuth, usePost } from '@/presentation/context';
+import { PublicBoardScreen } from '@/presentation/screens/post';
+
+export default function IndexRoute() {
+  const { toastMessage, setToastMessage } = useAuth();
+  const { loadPublicPosts } = usePost();
+
   return (
-    <View style={styles.container}>
-      <Text>Edit src/app/index.tsx to edit this screen.</Text>
-    </View>
+    <PublicBoardScreen
+      onLoadPosts={loadPublicPosts}
+      onPressPost={(postId) => {
+        router.push(`/posts/${postId}` as Href);
+      }}
+      toastMessage={toastMessage}
+      onDismissToast={() => {
+        setToastMessage(null);
+      }}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
