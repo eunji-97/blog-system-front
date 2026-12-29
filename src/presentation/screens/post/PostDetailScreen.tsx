@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { PostDetail } from '@/application/ports';
@@ -28,6 +28,7 @@ export interface PostDetailScreenProps {
   readonly onUnauthorized?: () => void;
   readonly toastMessage?: string | null;
   readonly onDismissToast?: () => void;
+  readonly commentSection?: ReactNode;
 }
 
 function PostDetailSkeleton() {
@@ -105,6 +106,7 @@ export function PostDetailScreen({
   onUnauthorized,
   toastMessage = null,
   onDismissToast,
+  commentSection = null,
 }: PostDetailScreenProps) {
   const [reloadKey, setReloadKey] = useState(0);
   const [post, setPost] = useState<PostDetail | null>(null);
@@ -250,7 +252,12 @@ export function PostDetailScreen({
         />
       ) : null}
 
-      {!loading && !errorMessage && post ? <PostArticleCard post={post} /> : null}
+      {!loading && !errorMessage && post ? (
+        <>
+          <PostArticleCard post={post} />
+          {commentSection}
+        </>
+      ) : null}
 
       <PostDeleteConfirmModal
         visible={deleteModalVisible}

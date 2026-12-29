@@ -3,10 +3,11 @@ import { useState, type ReactNode } from 'react';
 import {
   ApiClient,
   AuthApiRepository,
+  CommentApiRepository,
   PostApiRepository,
   SecureTokenStorage,
 } from '@/infrastructure';
-import { AuthProvider, PostProvider } from '@/presentation/context';
+import { AuthProvider, CommentProvider, PostProvider } from '@/presentation/context';
 
 export interface AppProvidersProps {
   readonly children: ReactNode;
@@ -24,6 +25,7 @@ function createAppContainer() {
   });
   const authRepository = new AuthApiRepository(apiClient);
   const postRepository = new PostApiRepository(apiClient);
+  const commentRepository = new CommentApiRepository(apiClient);
 
   return {
     authDeps: {
@@ -32,6 +34,9 @@ function createAppContainer() {
     },
     postDeps: {
       postRepository,
+    },
+    commentDeps: {
+      commentRepository,
     },
     registerSessionExpiredHandler: (handler: (() => void) | null) => {
       onSessionExpired = handler;
@@ -47,7 +52,9 @@ export function AppProviders({ children }: AppProvidersProps) {
       deps={container.authDeps}
       registerSessionExpiredHandler={container.registerSessionExpiredHandler}
     >
-      <PostProvider deps={container.postDeps}>{children}</PostProvider>
+      <PostProvider deps={container.postDeps}>
+        <CommentProvider deps={container.commentDeps}>{children}</CommentProvider>
+      </PostProvider>
     </AuthProvider>
   );
 }

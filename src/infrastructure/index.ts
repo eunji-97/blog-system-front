@@ -19,5 +19,8 @@ export {
   type ServerErrorPayload,
 } from './api/apiErrorMapper';
 export { AuthApiRepository } from './api/authApiRepository';
+export { CommentApiRepository } from './api/commentApiRepository';
+export { MemberApiRepository } from './api/memberApiRepository';
 export { PostApiRepository } from './api/postApiRepository';
+export { ExpoImagePickerAdapter, type ExpoImagePickerModule } from './media/expoImagePickerAdapter';
 export { SecureTokenStorage, type SecureStoreAdapter } from './storage/secureTokenStorage';

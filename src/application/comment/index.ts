@@ -1,0 +1,16 @@
+export {
+  createComment,
+  createReply,
+  deleteComment,
+  loadComments,
+  updateComment,
+  type CommentUseCaseDeps,
+  type CreateCommentInput,
+  type CreateReplyInput,
+  type DeleteCommentInput,
+  type DeleteCommentResult,
+  type LoadCommentsInput,
+  type LoadCommentsResult,
+  type SaveCommentResult,
+  type UpdateCommentInput,
+} from './commentUseCases';

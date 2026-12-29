@@ -7,6 +7,20 @@ export {
   type RegisterMemberInput,
 } from './authRepository';
 export {
+  type CommentItem,
+  type CommentPageQuery,
+  type CommentRepositoryPort,
+  type CommentThread,
+  type CreateCommentPayload,
+  type UpdateCommentPayload,
+} from './commentRepository';
+export {
+  type ImagePickerPort,
+  type PickedProfileImage,
+  type PickProfileImageResult,
+} from './imagePicker';
+export { type ChangePasswordPayload, type MemberRepositoryPort } from './memberRepository';
+export {
   type MyPostsQuery,
   type PageData,
   type PostDetail,

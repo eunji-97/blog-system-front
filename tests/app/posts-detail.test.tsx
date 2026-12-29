@@ -5,10 +5,11 @@ import PostDetailRoute from '@/app/posts/[id]';
 import {
   ApiClientError,
   type AuthRepositoryPort,
+  type CommentRepositoryPort,
   type PostRepositoryPort,
   type TokenStoragePort,
 } from '@/application/ports';
-import { AuthProvider, PostProvider } from '@/presentation/context';
+import { AuthProvider, CommentProvider, PostProvider } from '@/presentation/context';
 
 const mockRouter = {
   back: jest.fn(),
@@ -29,7 +30,10 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockSearchParams,
 }));
 
-function createMocks(postOverrides: Partial<jest.Mocked<PostRepositoryPort>> = {}) {
+function createMocks(
+  postOverrides: Partial<jest.Mocked<PostRepositoryPort>> = {},
+  commentOverrides: Partial<jest.Mocked<CommentRepositoryPort>> = {},
+) {
   const authRepository: jest.Mocked<AuthRepositoryPort> = {
     register: jest.fn(),
     login: jest.fn(),
@@ -60,8 +64,45 @@ function createMocks(postOverrides: Partial<jest.Mocked<PostRepositoryPort>> = {
     deletePost: jest.fn().mockResolvedValue(undefined),
     ...postOverrides,
   };
+  const commentRepository: jest.Mocked<CommentRepositoryPort> = {
+    getComments: jest.fn().mockResolvedValue({
+      items: [
+        {
+          id: 100,
+          postId: 42,
+          parentId: null,
+          authorId: 7,
+          authorNickname: '초록하루',
+          authorProfileImageUrl: null,
+          content: '첫 댓글입니다.',
+          createdAt: '2026-04-18T02:00:00Z',
+          updatedAt: '2026-04-18T02:00:00Z',
+          replies: [],
+        },
+      ],
+      page: 0,
+      size: 20,
+      totalElements: 1,
+      totalPages: 1,
+      hasNext: false,
+    }),
+    createComment: jest.fn().mockResolvedValue({
+      id: 101,
+      postId: 42,
+      parentId: null,
+      authorId: 7,
+      authorNickname: '초록하루',
+      authorProfileImageUrl: null,
+      content: '새 라우트 댓글',
+      createdAt: '2026-04-18T02:10:00Z',
+      updatedAt: '2026-04-18T02:10:00Z',
+    }),
+    updateComment: jest.fn(),
+    deleteComment: jest.fn().mockResolvedValue(undefined),
+    ...commentOverrides,
+  };
 
-  return { authRepository, tokenStorage, postRepository };
+  return { authRepository, tokenStorage, postRepository, commentRepository };
 }
 
 describe('PostDetailRoute & NotFoundRoute', () => {
@@ -71,8 +112,8 @@ describe('PostDetailRoute & NotFoundRoute', () => {
     mockRouter.canGoBack.mockReturnValue(true);
   });
 
-  it('유효한 id로 게시물 상세를 조회하고 목록으로·수정·삭제 내비게이션을 연결한다', async () => {
-    const { authRepository, tokenStorage, postRepository } = createMocks();
+  it('유효한 id로 게시물 상세와 댓글 영역을 조회하고 내비게이션·댓글 등록을 연결한다', async () => {
+    const { authRepository, tokenStorage, postRepository, commentRepository } = createMocks();
 
     await render(
       <AuthProvider
@@ -86,22 +127,34 @@ describe('PostDetailRoute & NotFoundRoute', () => {
         skipInitialRestore
       >
         <PostProvider deps={{ postRepository }}>
-          <PostDetailRoute />
+          <CommentProvider deps={{ commentRepository }}>
+            <PostDetailRoute />
+          </CommentProvider>
         </PostProvider>
       </AuthProvider>,
     );
 
     await waitFor(() => {
       expect(screen.getByText('라우트 연결 테스트 글')).toBeTruthy();
+      expect(screen.getByText('첫 댓글입니다.')).toBeTruthy();
     });
 
-    await fireEvent.press(screen.getByRole('button', { name: '목록으로' }));
+    await fireEvent.changeText(screen.getByTestId('root-comment-input'), '새 라우트 댓글');
+    await fireEvent.press(screen.getByTestId('root-comment-submit-button'));
+    await waitFor(() => {
+      expect(commentRepository.createComment).toHaveBeenCalledWith(42, {
+        content: '새 라우트 댓글',
+        parentId: null,
+      });
+    });
+
+    await fireEvent.press(screen.getByTestId('post-detail-back-button'));
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
 
-    await fireEvent.press(screen.getByRole('button', { name: '수정' }));
+    await fireEvent.press(screen.getByTestId('post-detail-edit-button'));
     expect(mockRouter.push).toHaveBeenCalledWith('/posts/42/edit');
 
-    await fireEvent.press(screen.getByRole('button', { name: '삭제' }));
+    await fireEvent.press(screen.getByTestId('post-detail-delete-button'));
     await fireEvent.press(screen.getByRole('button', { name: '게시물 삭제' }));
 
     await waitFor(() => {
@@ -110,28 +163,34 @@ describe('PostDetailRoute & NotFoundRoute', () => {
     expect(postRepository.deletePost).toHaveBeenCalledWith(42);
   });
 
-  it('히스토리가 없을 때 목록으로 선택 시 공개 게시판으로 replace 이동한다', async () => {
+  it('비회원 상세 진입 시 비로그인 댓글 안내의 로그인 버튼과 히스토리 없는 목록 복귀를 연결한다', async () => {
     mockRouter.canGoBack.mockReturnValue(false);
-    const { authRepository, tokenStorage, postRepository } = createMocks();
+    const { authRepository, tokenStorage, postRepository, commentRepository } = createMocks();
 
     await render(
       <AuthProvider deps={{ authRepository, tokenStorage }} skipInitialRestore>
         <PostProvider deps={{ postRepository }}>
-          <PostDetailRoute />
+          <CommentProvider deps={{ commentRepository }}>
+            <PostDetailRoute />
+          </CommentProvider>
         </PostProvider>
       </AuthProvider>,
     );
 
     await waitFor(() => {
       expect(screen.getByText('라우트 연결 테스트 글')).toBeTruthy();
+      expect(screen.getByTestId('guest-comment-prompt')).toBeTruthy();
     });
 
-    await fireEvent.press(screen.getByRole('button', { name: '목록으로' }));
+    await fireEvent.press(screen.getByTestId('guest-comment-login-button'));
+    expect(mockRouter.push).toHaveBeenCalledWith('/login');
+
+    await fireEvent.press(screen.getByTestId('post-detail-back-button'));
     expect(mockRouter.replace).toHaveBeenCalledWith('/');
   });
 
-  it('서버 404 또는 잘못된 id 파라미터면 미존재 안내 화면을 표시하고 공개 게시판으로 이동한다', async () => {
-    const { authRepository, tokenStorage, postRepository } = createMocks({
+  it('서버 404 또는 잘못된 id 파라미터면 미존재 안내 화면을 표시하고 댓글 조회를 생략한다', async () => {
+    const { authRepository, tokenStorage, postRepository, commentRepository } = createMocks({
       getPostById: jest.fn().mockRejectedValueOnce(
         new ApiClientError({
           status: 404,
@@ -144,7 +203,9 @@ describe('PostDetailRoute & NotFoundRoute', () => {
     await render(
       <AuthProvider deps={{ authRepository, tokenStorage }} skipInitialRestore>
         <PostProvider deps={{ postRepository }}>
-          <PostDetailRoute />
+          <CommentProvider deps={{ commentRepository }}>
+            <PostDetailRoute />
+          </CommentProvider>
         </PostProvider>
       </AuthProvider>,
     );
@@ -152,6 +213,7 @@ describe('PostDetailRoute & NotFoundRoute', () => {
     await waitFor(() => {
       expect(screen.getByTestId('post-not-found-screen')).toBeTruthy();
     });
+    expect(commentRepository.getComments).not.toHaveBeenCalled();
 
     await fireEvent.press(screen.getByRole('button', { name: '공개 게시판으로' }));
     expect(mockRouter.replace).toHaveBeenCalledWith('/');
@@ -160,7 +222,9 @@ describe('PostDetailRoute & NotFoundRoute', () => {
     await render(
       <AuthProvider deps={{ authRepository, tokenStorage }} skipInitialRestore>
         <PostProvider deps={{ postRepository }}>
-          <PostDetailRoute />
+          <CommentProvider deps={{ commentRepository }}>
+            <PostDetailRoute />
+          </CommentProvider>
         </PostProvider>
       </AuthProvider>,
     );
